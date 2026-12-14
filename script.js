@@ -24,7 +24,8 @@
     lastPointerPos: null,
     currentDistancePx: 0,
     results: [],
-    audioCtx: null
+    audioCtx: null,
+    chartInstance: null
   };
 
   const screens = {
@@ -78,6 +79,7 @@
     resultsDrawer: document.getElementById("resultsDrawer"),
     resPlayerName: document.getElementById("resPlayerName"),
     finalAvgMs: document.getElementById("finalAvgMs"),
+    reactionChart: document.getElementById("reactionChart"),
     resultsTableBody: document.getElementById("resultsTableBody"),
     exportCsvBtn: document.getElementById("exportCsvBtn"),
     restartSessionBtn: document.getElementById("restartSessionBtn")
@@ -92,6 +94,9 @@
     try {
       localStorage.setItem(THEME_STORAGE_KEY, state.theme);
     } catch (_) {
+    }
+    if (state.results.length > 0 && state.phase === "finished") {
+      renderChart();
     }
   }
 
@@ -210,6 +215,13 @@
     }
   }
 
+  function destroyChart() {
+    if (state.chartInstance) {
+      state.chartInstance.destroy();
+      state.chartInstance = null;
+    }
+  }
+
   function showScreen(key) {
     clearPendingTimer();
     state.phase = "idle";
@@ -310,6 +322,7 @@
   function prepareFreshSession() {
     clearPendingTimer();
     clearTooEarlyVisuals();
+    destroyChart();
     state.phase = "idle";
     state.completedCount = 0;
     state.results = [];
@@ -342,6 +355,7 @@
     syncTargetCount(el.customCountInput.value);
     clearPendingTimer();
     clearTooEarlyVisuals();
+    destroyChart();
     state.completedCount = 0;
     state.results = [];
     state.sizeQueue = buildSizeQueue(state.totalTargets);
@@ -523,13 +537,14 @@
     el.statusMessage.textContent = `Fertig! ${state.completedCount} Ziele abgeschlossen · Durchschnitt: ${avg} ms.`;
     el.arenaOverlay.classList.remove("hidden");
     el.overlayTitle.textContent = `Durchschnitt: ${avg} ms`;
-    el.overlayText.textContent = `Alle ${state.completedCount} Ziele erfasst. Unten siehst du jedes Ziel mit Größe, Zeit und Durchschnitt.`;
+    el.overlayText.textContent = `Alle ${state.completedCount} Ziele erfasst. Unten siehst du Diagramm, Tabelle und Durchschnitt.`;
     el.overlayStartBtn.textContent = "Erneut starten";
 
     el.startSessionBtn.disabled = false;
     el.startSessionBtn.textContent = "Neuer Durchlauf";
 
     renderResultsTable(avg);
+    renderChart();
   }
 
   function handleStartButtonPress() {
@@ -604,6 +619,61 @@
     el.feedbackBadge.textContent = text;
     el.feedbackBadge.className = "live-feedback";
     if (type) el.feedbackBadge.classList.add(type);
+  }
+
+  function renderChart() {
+    if (typeof Chart === "undefined" || !el.reactionChart) return;
+    destroyChart();
+
+    const isLight = state.theme === "light";
+    const textColor = isLight ? "#111827" : "#eef1f6";
+    const gridColor = isLight ? "#e5e7eb" : "#2c313c";
+    const barColor = isLight ? "#0284c7" : "#38bdf8";
+
+    const labels = state.results.map((r) =>
+      r.mode === "visuell" ? `#${r.index} (${r.sizePx}px)` : `#${r.index} (Ton)`
+    );
+    const values = state.results.map((r) => r.timeMs);
+
+    state.chartInstance = new Chart(el.reactionChart, {
+      type: "bar",
+      data: {
+        labels,
+        datasets: [
+          {
+            label: "Reaktionszeit (ms)",
+            data: values,
+            backgroundColor: barColor,
+            borderRadius: 4
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            labels: { color: textColor }
+          }
+        },
+        scales: {
+          x: {
+            ticks: { color: textColor },
+            grid: { color: gridColor }
+          },
+          y: {
+            beginAtZero: true,
+            ticks: { color: textColor },
+            grid: { color: gridColor },
+            title: {
+              display: true,
+              text: "ms",
+              color: textColor
+            }
+          }
+        }
+      }
+    });
   }
 
   function renderResultsTable(avgMs) {
