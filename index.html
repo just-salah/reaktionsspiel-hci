@@ -1,18 +1,227 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Reaktionsspiel</title>
-  <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reaktionsspiel – HMI Projekt | Frankfurt UAS</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <h1>Reaktionsspiel</h1>
-  <p id="info">Drücke auf Start.</p>
-  <button id="startBtn">Start</button>
-  <div id="arena">
-    <div id="target"></div>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <div>
+          <h1>Reaktionsspiel</h1>
+          <p class="subtitle">HMI-Projekt · Zufällige Zielgröße &amp; Reizart</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="player-pill hidden" id="playerBadge">
+          <span class="pill-label">Spieler:</span>
+          <strong id="displayPlayerName">—</strong>
+          <button class="icon-btn" id="changePlayerBtn" title="Spieler wechseln">✎</button>
+        </div>
+
+        <button
+          type="button"
+          class="theme-toggle-btn"
+          id="themeToggleBtn"
+          aria-label="Design-Modus wechseln"
+          title="Dark / Light Mode wechseln"
+        >
+          <span id="themeIcon">☀️</span>
+          <span id="themeLabel">Light Mode</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="card screen active" id="screenName">
+      <div class="badge">Schritt 1 von 2</div>
+      <h2>Willkommen zum Reaktionstest</h2>
+      <p class="desc">
+        Gib deinen Namen ein, um deine Messdaten (Reaktionszeit in ms) für die Evaluierung zu erfassen.
+      </p>
+      <form id="nameForm" class="name-form">
+        <label for="playerNameInput" class="sr-only">Spielername</label>
+        <input
+          type="text"
+          id="playerNameInput"
+          placeholder="Dein Name (z. B. Salaheddine)..."
+          maxlength="24"
+          autocomplete="off"
+          required
+        />
+        <button type="submit" class="btn btn-primary">
+          Weiter zur Auswahl <span class="arrow">→</span>
+        </button>
+      </form>
+    </main>
+
+    <main class="card screen" id="screenMode">
+      <div class="badge">Schritt 2 von 2</div>
+      <h2>Reizart wählen</h2>
+      <p class="desc">
+        Wähle aus, ob du auf ein <strong>visuelles Ziel</strong> (mit zufälliger Größe) oder ein <strong>akustisches Signal</strong> reagieren möchtest.
+      </p>
+
+      <div class="mode-grid">
+        <button type="button" class="mode-card" id="selectVisualBtn">
+          <div class="mode-icon">👁️</div>
+          <h3>Visuell</h3>
+          <p>Ziele mit zufälliger Größe (30, 60, 120 px) erscheinen nacheinander auf der Spielfläche. Klicke jedes Ziel so schnell wie möglich an.</p>
+          <span class="mode-tag">Zufällige Größe · Maus / Touch</span>
+        </button>
+
+        <button type="button" class="mode-card" id="selectAcousticBtn">
+          <div class="mode-icon">🔊</div>
+          <h3>Akustisch</h3>
+          <p>Nach zufälliger Wartezeit ertönt ein Signalton. Reagiere sofort auf den zentralen Button (oder Leertaste).</p>
+          <span class="mode-tag">Auditiv · Fixer Button</span>
+        </button>
+      </div>
+    </main>
+
+    <main class="game-layout screen" id="screenGame">
+      <aside class="card sidebar">
+        <div class="sidebar-header">
+          <span class="mode-pill" id="activeModeLabel">Modus: Visuell</span>
+          <button type="button" class="btn btn-ghost btn-sm" id="backToModeBtn">← Modus</button>
+        </div>
+
+        <div class="control-group">
+          <label class="control-label">Anzahl der Ziele / Versuche</label>
+          <div class="count-presets" id="countPresets">
+            <button type="button" class="count-btn active" data-count="5">5</button>
+            <button type="button" class="count-btn" data-count="10">10</button>
+            <button type="button" class="count-btn" data-count="15">15</button>
+          </div>
+          <div class="custom-count-row">
+            <label for="customCountInput" class="small-label">Oder eigene Anzahl:</label>
+            <input
+              type="number"
+              id="customCountInput"
+              min="1"
+              max="50"
+              value="5"
+              aria-label="Eigene Anzahl an Zielen"
+            />
+          </div>
+        </div>
+
+        <div id="visualControls" class="control-section">
+          <div class="control-group">
+            <label class="control-label">Emoji im Ziel wählen</label>
+            <div class="emoji-picker" id="emojiPicker">
+              <button type="button" class="emoji-btn active" data-emoji="🎯" aria-label="Zielscheibe">🎯</button>
+              <button type="button" class="emoji-btn" data-emoji="⚡" aria-label="Blitz">⚡</button>
+              <button type="button" class="emoji-btn" data-emoji="🔥" aria-label="Feuer">🔥</button>
+              <button type="button" class="emoji-btn" data-emoji="🚀" aria-label="Rakete">🚀</button>
+              <button type="button" class="emoji-btn" data-emoji="💎" aria-label="Diamant">💎</button>
+            </div>
+          </div>
+
+          <div class="hint-banner">
+            🎲 <strong>Zielgröße:</strong> Wird pro Ziel automatisch zufällig gewählt (30, 60 oder 120 px).
+          </div>
+        </div>
+
+        <div id="acousticControls" class="control-section hidden">
+          <div class="info-box">
+            <strong>Hinweis (Akustik-Modus):</strong>
+            <p>
+              Stelle sicher, dass dein Ton eingeschaltet ist. Sobald der Signalton (920 Hz) ertönt, klicke sofort auf den Button in der Mitte (oder drücke die <strong>Leertaste</strong>).
+            </p>
+            <button type="button" class="btn btn-secondary btn-sm" id="testSoundBtn">🔔 Ton testen</button>
+          </div>
+        </div>
+
+        <div class="stats-panel">
+          <div class="stat-item">
+            <span>Fortschritt</span>
+            <strong id="progressCounter">0 / 5</strong>
+          </div>
+          <div class="stat-item">
+            <span>Letzte Zeit</span>
+            <strong id="lastTimeLabel">— ms</strong>
+          </div>
+          <div class="stat-item">
+            <span>Durchschnitt</span>
+            <strong id="avgTimeLabel">— ms</strong>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-primary full-width" id="startSessionBtn">
+          Durchlauf starten
+        </button>
+      </aside>
+
+      <section class="card arena-wrapper">
+        <div class="arena-status-bar">
+          <span id="statusMessage">Wähle die Anzahl der Ziele und klicke auf „Durchlauf starten“.</span>
+          <span class="live-feedback" id="feedbackBadge"></span>
+        </div>
+
+        <div class="arena" id="gameArena">
+          <div class="arena-overlay" id="arenaOverlay">
+            <div class="overlay-content" id="overlayContent">
+              <div class="overlay-icon" id="overlayIcon">⏱️</div>
+              <h3 id="overlayTitle">Bereit?</h3>
+              <p id="overlayText">Starte den Durchlauf, sobald du bereit bist.</p>
+              <button type="button" class="btn btn-primary" id="overlayStartBtn">Jetzt starten</button>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="visual-target hidden"
+            id="visualTarget"
+            aria-label="Ziel anklicken"
+          >🎯</button>
+
+          <button
+            type="button"
+            class="acoustic-target hidden"
+            id="acousticTarget"
+          >
+            <span class="acoustic-label" id="acousticBtnText">WARTE AUF TON...</span>
+          </button>
+        </div>
+
+        <div class="results-drawer hidden" id="resultsDrawer">
+          <div class="results-header">
+            <div>
+              <h4>Auswertung (<span id="resPlayerName"></span>)</h4>
+              <p class="avg-highlight">
+                Durchschnittliche Reaktionszeit: <strong id="finalAvgMs">— ms</strong>
+              </p>
+            </div>
+            <div class="results-actions">
+              <button type="button" class="btn btn-secondary btn-sm" id="exportCsvBtn">⬇ CSV Export</button>
+              <button type="button" class="btn btn-primary btn-sm" id="restartSessionBtn">↻ Neuer Durchlauf</button>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ziel #</th>
+                  <th>Modus</th>
+                  <th>Zielgröße (S)</th>
+                  <th>Distanz (D)</th>
+                  <th>Reaktionszeit</th>
+                </tr>
+              </thead>
+              <tbody id="resultsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
   </div>
+
   <script src="script.js"></script>
 </body>
 </html>
